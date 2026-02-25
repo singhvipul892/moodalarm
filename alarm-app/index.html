@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MoodAlarm</title>
+  <style>
+    :root {
+      --bg: #0f0f1a;
+      --surface: #1a1a2e;
+      --surface2: #16213e;
+      --accent: #e94560;
+      --accent2: #0f3460;
+      --text: #eaeaea;
+      --text2: #a0a0b0;
+      --radius: 16px;
+      --transition: 0.3s ease;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 80px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      letter-spacing: 2px;
+      background: linear-gradient(135deg, #e94560, #a855f7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    header p { color: var(--text2); font-size: 0.85rem; margin-top: 4px; }
+
+    .clock {
+      font-size: 3.5rem;
+      font-weight: 700;
+      letter-spacing: 4px;
+      text-align: center;
+      margin-bottom: 32px;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 30px rgba(233, 69, 96, 0.4);
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 24px;
+      width: 100%;
+      max-width: 480px;
+      margin-bottom: 20px;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .card h2 {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--text2);
+      margin-bottom: 16px;
+    }
+
+    /* Time input */
+    .time-row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    input[type="time"] {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: var(--text);
+      font-size: 2rem;
+      padding: 12px 16px;
+      border-radius: 12px;
+      outline: none;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+      transition: border var(--transition);
+    }
+
+    input[type="time"]:focus {
+      border-color: var(--accent);
+    }
+
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+      cursor: pointer;
+    }
+
+    /* Mood grid */
+    .mood-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .mood-btn {
+      background: var(--surface2);
+      border: 2px solid transparent;
+      border-radius: 12px;
+      padding: 14px 8px;
+      cursor: pointer;
+      text-align: center;
+      transition: all var(--transition);
+      color: var(--text);
+    }
+
+    .mood-btn .icon { font-size: 1.8rem; display: block; margin-bottom: 6px; }
+    .mood-btn .label { font-size: 0.78rem; color: var(--text2); }
+    .mood-btn .desc { font-size: 0.65rem; color: var(--text2); margin-top: 2px; opacity: 0.7; }
+
+    .mood-btn:hover { border-color: rgba(255,255,255,0.2); transform: translateY(-2px); }
+
+    .mood-btn.active {
+      border-color: var(--accent);
+      background: rgba(233,69,96,0.12);
+    }
+
+    .mood-btn.active .label { color: var(--accent); }
+
+    /* Days */
+    .days-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .day-btn {
+      flex: 1;
+      background: var(--surface2);
+      border: 2px solid transparent;
+      border-radius: 8px;
+      padding: 8px 4px;
+      cursor: pointer;
+      color: var(--text2);
+      font-size: 0.7rem;
+      text-align: center;
+      transition: all var(--transition);
+    }
+
+    .day-btn:hover { border-color: rgba(255,255,255,0.2); }
+    .day-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(233,69,96,0.12); }
+
+    /* Label input */
+    input[type="text"] {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: var(--text);
+      font-size: 1rem;
+      padding: 12px 16px;
+      border-radius: 12px;
+      outline: none;
+      transition: border var(--transition);
+    }
+
+    input[type="text"]:focus { border-color: var(--accent); }
+    input[type="text"]::placeholder { color: var(--text2); }
+
+    /* Volume */
+    .volume-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .volume-row span { font-size: 1.2rem; }
+
+    input[type="range"] {
+      flex: 1;
+      -webkit-appearance: none;
+      height: 4px;
+      background: var(--surface2);
+      border-radius: 4px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      background: var(--accent);
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    .volume-val { font-size: 0.85rem; color: var(--text2); min-width: 32px; text-align: right; }
+
+    /* Snooze */
+    .snooze-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .snooze-opt {
+      flex: 1;
+      background: var(--surface2);
+      border: 2px solid transparent;
+      border-radius: 8px;
+      padding: 8px;
+      cursor: pointer;
+      color: var(--text2);
+      font-size: 0.75rem;
+      text-align: center;
+      transition: all var(--transition);
+    }
+
+    .snooze-opt:hover { border-color: rgba(255,255,255,0.2); }
+    .snooze-opt.active { border-color: var(--accent); color: var(--accent); background: rgba(233,69,96,0.12); }
+
+    /* Add button */
+    .btn-add {
+      width: 100%;
+      max-width: 480px;
+      padding: 16px;
+      background: linear-gradient(135deg, var(--accent), #a855f7);
+      border: none;
+      border-radius: var(--radius);
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 600;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: opacity var(--transition), transform var(--transition);
+      margin-bottom: 24px;
+    }
+
+    .btn-add:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-add:active { transform: translateY(0); }
+
+    /* Alarm list */
+    .alarm-list { width: 100%; max-width: 480px; }
+    .alarm-list h2 {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--text2);
+      margin-bottom: 12px;
+    }
+
+    .alarm-item {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-bottom: 12px;
+      border: 1px solid rgba(255,255,255,0.06);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      transition: all var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .alarm-item::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 4px;
+    }
+
+    .alarm-item .item-time {
+      font-size: 1.6rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      min-width: 90px;
+    }
+
+    .alarm-item .item-info { flex: 1; }
+    .alarm-item .item-label { font-size: 0.9rem; font-weight: 600; }
+    .alarm-item .item-meta { font-size: 0.75rem; color: var(--text2); margin-top: 2px; }
+
+    .alarm-item .item-mood { font-size: 1.6rem; }
+
+    .toggle-switch {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: #333;
+      border-radius: 26px;
+      transition: var(--transition);
+    }
+
+    .slider::before {
+      content: '';
+      position: absolute;
+      height: 20px; width: 20px;
+      left: 3px; bottom: 3px;
+      background: white;
+      border-radius: 50%;
+      transition: var(--transition);
+    }
+
+    .toggle-switch input:checked + .slider { background: var(--accent); }
+    .toggle-switch input:checked + .slider::before { transform: translateX(20px); }
+
+    .btn-delete {
+      background: none;
+      border: none;
+      color: var(--text2);
+      cursor: pointer;
+      font-size: 1.1rem;
+      padding: 4px;
+      transition: color var(--transition);
+    }
+
+    .btn-delete:hover { color: var(--accent); }
+
+    .empty-state {
+      text-align: center;
+      color: var(--text2);
+      padding: 32px 0;
+      font-size: 0.9rem;
+    }
+
+    /* Ringing overlay */
+    .ring-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.85);
+      z-index: 100;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .ring-overlay.active { display: flex; }
+
+    .ring-icon {
+      font-size: 5rem;
+      animation: pulse 0.8s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.15); }
+    }
+
+    .ring-time {
+      font-size: 4rem;
+      font-weight: 700;
+      letter-spacing: 4px;
+    }
+
+    .ring-label {
+      font-size: 1.2rem;
+      color: var(--text2);
+    }
+
+    .ring-mood-name {
+      font-size: 1rem;
+      background: rgba(233,69,96,0.2);
+      color: var(--accent);
+      padding: 6px 16px;
+      border-radius: 20px;
+    }
+
+    .ring-buttons {
+      display: flex;
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .btn-dismiss, .btn-snooze {
+      padding: 14px 32px;
+      border-radius: 40px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity var(--transition);
+    }
+
+    .btn-dismiss { background: var(--accent); color: white; }
+    .btn-snooze { background: var(--surface); color: var(--text); border: 1px solid rgba(255,255,255,0.15); }
+    .btn-dismiss:hover, .btn-snooze:hover { opacity: 0.85; }
+
+    /* Mood color accents */
+    .mood-calm::before     { background: #4ade80; }
+    .mood-energetic::before { background: #f97316; }
+    .mood-meditation::before { background: #a855f7; }
+    .mood-nature::before   { background: #22d3ee; }
+    .mood-alert::before    { background: #facc15; }
+    .mood-gentle::before   { background: #f472b6; }
+
+    /* Preview button */
+    .btn-preview {
+      background: var(--surface2);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: var(--text2);
+      font-size: 0.8rem;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all var(--transition);
+      margin-top: 12px;
+      width: 100%;
+    }
+
+    .btn-preview:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-preview.playing { color: var(--accent); border-color: var(--accent); }
+
+    @media (max-width: 360px) {
+      .mood-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>MoodAlarm</h1>
+    <p>Alarms that match how you feel</p>
+  </header>
+
+  <div class="clock" id="liveClock">00:00:00</div>
+
+  <!-- Set Time -->
+  <div class="card">
+    <h2>Set Time</h2>
+    <div class="time-row">
+      <input type="time" id="alarmTime" />
+    </div>
+  </div>
+
+  <!-- Label -->
+  <div class="card">
+    <h2>Label</h2>
+    <input type="text" id="alarmLabel" placeholder="Wake up, Morning run, Meditation…" maxlength="40" />
+  </div>
+
+  <!-- Mood / Tone -->
+  <div class="card">
+    <h2>Mood &amp; Tone</h2>
+    <div class="mood-grid" id="moodGrid">
+      <button class="mood-btn active" data-mood="calm">
+        <span class="icon">🌊</span>
+        <span class="label">Calm</span>
+        <span class="desc">Soft waves</span>
+      </button>
+      <button class="mood-btn" data-mood="gentle">
+        <span class="icon">🌸</span>
+        <span class="label">Gentle</span>
+        <span class="desc">Soft chimes</span>
+      </button>
+      <button class="mood-btn" data-mood="nature">
+        <span class="icon">🌿</span>
+        <span class="label">Nature</span>
+        <span class="desc">Bird chirps</span>
+      </button>
+      <button class="mood-btn" data-mood="meditation">
+        <span class="icon">🧘</span>
+        <span class="label">Meditate</span>
+        <span class="desc">Singing bowl</span>
+      </button>
+      <button class="mood-btn" data-mood="energetic">
+        <span class="icon">⚡</span>
+        <span class="label">Energetic</span>
+        <span class="desc">Upbeat pulse</span>
+      </button>
+      <button class="mood-btn" data-mood="alert">
+        <span class="icon">🔔</span>
+        <span class="label">Alert</span>
+        <span class="desc">Classic beep</span>
+      </button>
+    </div>
+    <button class="btn-preview" id="previewBtn">▶ Preview tone</button>
+  </div>
+
+  <!-- Repeat Days -->
+  <div class="card">
+    <h2>Repeat</h2>
+    <div class="days-row" id="daysRow">
+      <button class="day-btn" data-day="0">Su</button>
+      <button class="day-btn" data-day="1">Mo</button>
+      <button class="day-btn" data-day="2">Tu</button>
+      <button class="day-btn" data-day="3">We</button>
+      <button class="day-btn" data-day="4">Th</button>
+      <button class="day-btn" data-day="5">Fr</button>
+      <button class="day-btn" data-day="6">Sa</button>
+    </div>
+  </div>
+
+  <!-- Volume -->
+  <div class="card">
+    <h2>Volume</h2>
+    <div class="volume-row">
+      <span>🔈</span>
+      <input type="range" id="volumeSlider" min="0" max="100" value="80" />
+      <span>🔊</span>
+      <span class="volume-val" id="volumeVal">80%</span>
+    </div>
+  </div>
+
+  <!-- Snooze -->
+  <div class="card">
+    <h2>Snooze Duration</h2>
+    <div class="snooze-row" id="snoozeRow">
+      <button class="snooze-opt" data-snooze="0">Off</button>
+      <button class="snooze-opt active" data-snooze="5">5 min</button>
+      <button class="snooze-opt" data-snooze="10">10 min</button>
+      <button class="snooze-opt" data-snooze="15">15 min</button>
+    </div>
+  </div>
+
+  <button class="btn-add" id="addAlarmBtn">+ Add Alarm</button>
+
+  <!-- Alarm List -->
+  <div class="alarm-list">
+    <h2>Your Alarms</h2>
+    <div id="alarmListEl"></div>
+  </div>
+
+  <!-- Ringing overlay -->
+  <div class="ring-overlay" id="ringOverlay">
+    <div class="ring-icon" id="ringIcon">🔔</div>
+    <div class="ring-time" id="ringTime"></div>
+    <div class="ring-label" id="ringLabel"></div>
+    <div class="ring-mood-name" id="ringMoodName"></div>
+    <div class="ring-buttons">
+      <button class="btn-snooze" id="snoozeBtn">💤 Snooze</button>
+      <button class="btn-dismiss" id="dismissBtn">Dismiss</button>
+    </div>
+  </div>
+
+<script>
+// ─── State ────────────────────────────────────────────────────────────────────
+let alarms = JSON.parse(localStorage.getItem('moodalarms') || '[]');
+let selectedMood = 'calm';
+let selectedDays = [];
+let selectedSnooze = 5;
+let previewNode = null;
+let activeAlarmId = null;
+
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let actx = null;
+
+function getCtx() {
+  if (!actx || actx.state === 'closed') actx = new AudioCtx();
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
+
+// ─── Tone definitions per mood ────────────────────────────────────────────────
+const MOODS = {
+  calm: {
+    label: 'Calm', icon: '🌊',
+    play(ctx, vol, loop) {
+      return playSequence(ctx, vol, loop, [
+        { freq: 432, type: 'sine', dur: 1.2, gain: 0.5, fadein: 0.4, fadeout: 0.5 },
+        { freq: 360, type: 'sine', dur: 1.0, gain: 0.4, fadein: 0.3, fadeout: 0.4 },
+        { freq: 396, type: 'sine', dur: 1.4, gain: 0.45, fadein: 0.4, fadeout: 0.6 },
+      ], 0.4);
+    }
+  },
+  gentle: {
+    label: 'Gentle', icon: '🌸',
+    play(ctx, vol, loop) {
+      return playSequence(ctx, vol, loop, [
+        { freq: 523, type: 'triangle', dur: 0.6, gain: 0.4, fadein: 0.05, fadeout: 0.45 },
+        { freq: 659, type: 'triangle', dur: 0.6, gain: 0.35, fadein: 0.05, fadeout: 0.45 },
+        { freq: 784, type: 'triangle', dur: 0.8, gain: 0.3, fadein: 0.05, fadeout: 0.6 },
+      ], 0.5);
+    }
+  },
+  nature: {
+    label: 'Nature', icon: '🌿',
+    play(ctx, vol, loop) {
+      return playChirp(ctx, vol, loop);
+    }
+  },
+  meditation: {
+    label: 'Meditation', icon: '🧘',
+    play(ctx, vol, loop) {
+      return playSingingBowl(ctx, vol, loop);
+    }
+  },
+  energetic: {
+    label: 'Energetic', icon: '⚡',
+    play(ctx, vol, loop) {
+      return playSequence(ctx, vol, loop, [
+        { freq: 880, type: 'square', dur: 0.12, gain: 0.35, fadein: 0.01, fadeout: 0.06 },
+        { freq: 1100, type: 'square', dur: 0.12, gain: 0.35, fadein: 0.01, fadeout: 0.06 },
+        { freq: 880, type: 'square', dur: 0.12, gain: 0.35, fadein: 0.01, fadeout: 0.06 },
+        { freq: 1320, type: 'square', dur: 0.25, gain: 0.4,  fadein: 0.01, fadeout: 0.15 },
+      ], 0.25);
+    }
+  },
+  alert: {
+    label: 'Alert', icon: '🔔',
+    play(ctx, vol, loop) {
+      return playSequence(ctx, vol, loop, [
+        { freq: 1000, type: 'sine', dur: 0.2, gain: 0.6, fadein: 0.01, fadeout: 0.05 },
+        { freq: 1000, type: 'sine', dur: 0.2, gain: 0.6, fadein: 0.01, fadeout: 0.05 },
+        { freq: 1000, type: 'sine', dur: 0.2, gain: 0.6, fadein: 0.01, fadeout: 0.05 },
+      ], 0.2);
+    }
+  }
+};
+
+// ─── Audio helpers ────────────────────────────────────────────────────────────
+function playSequence(ctx, vol, loop, notes, gap) {
+  const gainMaster = ctx.createGain();
+  gainMaster.gain.value = vol;
+  gainMaster.connect(ctx.destination);
+
+  let totalDur = notes.reduce((a, n) => a + n.dur + gap, 0);
+  let offset = ctx.currentTime + 0.05;
+  let nodes = [];
+
+  function scheduleOnce(startAt) {
+    notes.forEach(n => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = n.type;
+      osc.frequency.value = n.freq;
+      g.gain.setValueAtTime(0, startAt);
+      g.gain.linearRampToValueAtTime(n.gain, startAt + n.fadein);
+      g.gain.linearRampToValueAtTime(0, startAt + n.dur - n.fadeout);
+      osc.connect(g);
+      g.connect(gainMaster);
+      osc.start(startAt);
+      osc.stop(startAt + n.dur);
+      nodes.push(osc);
+      startAt += n.dur + gap;
+    });
+    return startAt;
+  }
+
+  let t = scheduleOnce(offset);
+
+  let interval = null;
+  if (loop) {
+    interval = setInterval(() => {
+      t = scheduleOnce(t);
+    }, totalDur * 1000);
+  }
+
+  return { stop() {
+    if (interval) clearInterval(interval);
+    try { gainMaster.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.2); } catch(e){}
+  }};
+}
+
+function playChirp(ctx, vol, loop) {
+  const gainMaster = ctx.createGain();
+  gainMaster.gain.value = vol;
+  gainMaster.connect(ctx.destination);
+
+  let active = true;
+  function chirp(t) {
+    for (let i = 0; i < 3; i++) {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      const startF = 900 + Math.random() * 400;
+      const endF = startF + 200 + Math.random() * 300;
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(startF, t + i * 0.18);
+      osc.frequency.linearRampToValueAtTime(endF, t + i * 0.18 + 0.12);
+      g.gain.setValueAtTime(0, t + i * 0.18);
+      g.gain.linearRampToValueAtTime(0.4, t + i * 0.18 + 0.03);
+      g.gain.linearRampToValueAtTime(0, t + i * 0.18 + 0.14);
+      osc.connect(g);
+      g.connect(gainMaster);
+      osc.start(t + i * 0.18);
+      osc.stop(t + i * 0.18 + 0.2);
+    }
+  }
+
+  let t = ctx.currentTime + 0.05;
+  chirp(t);
+  let interval = null;
+  if (loop) {
+    interval = setInterval(() => {
+      t = ctx.currentTime + 0.05;
+      chirp(t);
+    }, 1200);
+  }
+
+  return { stop() {
+    active = false;
+    if (interval) clearInterval(interval);
+    try { gainMaster.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.2); } catch(e){}
+  }};
+}
+
+function playSingingBowl(ctx, vol, loop) {
+  const gainMaster = ctx.createGain();
+  gainMaster.gain.value = vol;
+  gainMaster.connect(ctx.destination);
+
+  function strike(t) {
+    const freqs = [210, 420, 630];
+    freqs.forEach((f, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = f;
+      const amp = [0.5, 0.3, 0.15][i];
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(amp, t + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 3.5);
+      osc.connect(g);
+      g.connect(gainMaster);
+      osc.start(t);
+      osc.stop(t + 3.6);
+    });
+  }
+
+  let t = ctx.currentTime + 0.05;
+  strike(t);
+  let interval = null;
+  if (loop) {
+    interval = setInterval(() => {
+      strike(ctx.currentTime + 0.05);
+    }, 4000);
+  }
+
+  return { stop() {
+    if (interval) clearInterval(interval);
+    try { gainMaster.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.3); } catch(e){}
+  }};
+}
+
+// ─── Clock ────────────────────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2, '0');
+  const m = String(now.getMinutes()).padStart(2, '0');
+  const s = String(now.getSeconds()).padStart(2, '0');
+  document.getElementById('liveClock').textContent = `${h}:${m}:${s}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ─── Check alarms every second ────────────────────────────────────────────────
+setInterval(checkAlarms, 1000);
+
+function checkAlarms() {
+  if (activeAlarmId) return; // already ringing
+  const now = new Date();
+  const hhmm = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const dow = now.getDay();
+  const ss = now.getSeconds();
+
+  alarms.forEach(a => {
+    if (!a.enabled) return;
+    if (a.time !== hhmm) return;
+    if (ss !== 0) return; // fire at :00 seconds
+    if (a.days.length > 0 && !a.days.includes(dow)) return;
+    triggerAlarm(a);
+  });
+}
+
+function triggerAlarm(alarm) {
+  activeAlarmId = alarm.id;
+  const ctx = getCtx();
+  const vol = (alarm.volume || 80) / 100;
+  const mood = MOODS[alarm.mood] || MOODS.calm;
+
+  previewNode = mood.play(ctx, vol, true);
+
+  // UI
+  document.getElementById('ringOverlay').classList.add('active');
+  document.getElementById('ringIcon').textContent = mood.icon;
+  document.getElementById('ringTime').textContent = alarm.time;
+  document.getElementById('ringLabel').textContent = alarm.label || 'Alarm';
+  document.getElementById('ringMoodName').textContent = `${mood.icon} ${mood.label} tone`;
+
+  // Disable one-time alarms after firing
+  if (alarm.days.length === 0) {
+    alarm.enabled = false;
+    saveAlarms();
+    renderAlarms();
+  }
+}
+
+document.getElementById('dismissBtn').addEventListener('click', () => {
+  stopRinging();
+});
+
+document.getElementById('snoozeBtn').addEventListener('click', () => {
+  const alarm = alarms.find(a => a.id === activeAlarmId);
+  stopRinging();
+  if (!alarm || !alarm.snooze) return;
+  const snoozeMin = alarm.snooze;
+  const now = new Date();
+  now.setMinutes(now.getMinutes() + snoozeMin);
+  const sh = String(now.getHours()).padStart(2,'0');
+  const sm = String(now.getMinutes()).padStart(2,'0');
+  const snoozeAlarm = {
+    ...alarm,
+    id: Date.now(),
+    time: `${sh}:${sm}`,
+    label: (alarm.label || 'Alarm') + ' (Snooze)',
+    days: [],
+    enabled: true
+  };
+  alarms.push(snoozeAlarm);
+  saveAlarms();
+  renderAlarms();
+});
+
+function stopRinging() {
+  if (previewNode) { previewNode.stop(); previewNode = null; }
+  document.getElementById('ringOverlay').classList.remove('active');
+  activeAlarmId = null;
+}
+
+// ─── Mood selection ────────────────────────────────────────────────────────────
+document.getElementById('moodGrid').querySelectorAll('.mood-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedMood = btn.dataset.mood;
+  });
+});
+
+// ─── Preview tone ─────────────────────────────────────────────────────────────
+const previewBtn = document.getElementById('previewBtn');
+previewBtn.addEventListener('click', () => {
+  if (previewNode) {
+    previewNode.stop();
+    previewNode = null;
+    previewBtn.textContent = '▶ Preview tone';
+    previewBtn.classList.remove('playing');
+    return;
+  }
+  const ctx = getCtx();
+  const vol = document.getElementById('volumeSlider').value / 100;
+  const mood = MOODS[selectedMood] || MOODS.calm;
+  previewNode = mood.play(ctx, vol, false);
+  previewBtn.textContent = '⏹ Stop preview';
+  previewBtn.classList.add('playing');
+  setTimeout(() => {
+    if (previewNode) { previewNode = null; }
+    previewBtn.textContent = '▶ Preview tone';
+    previewBtn.classList.remove('playing');
+  }, 5000);
+});
+
+// ─── Days ─────────────────────────────────────────────────────────────────────
+document.getElementById('daysRow').querySelectorAll('.day-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const d = parseInt(btn.dataset.day);
+    if (selectedDays.includes(d)) {
+      selectedDays = selectedDays.filter(x => x !== d);
+      btn.classList.remove('active');
+    } else {
+      selectedDays.push(d);
+      btn.classList.add('active');
+    }
+  });
+});
+
+// ─── Volume ───────────────────────────────────────────────────────────────────
+document.getElementById('volumeSlider').addEventListener('input', e => {
+  document.getElementById('volumeVal').textContent = e.target.value + '%';
+});
+
+// ─── Snooze ───────────────────────────────────────────────────────────────────
+document.getElementById('snoozeRow').querySelectorAll('.snooze-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.snooze-opt').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedSnooze = parseInt(btn.dataset.snooze);
+  });
+});
+
+// ─── Add alarm ────────────────────────────────────────────────────────────────
+document.getElementById('addAlarmBtn').addEventListener('click', () => {
+  const timeVal = document.getElementById('alarmTime').value;
+  if (!timeVal) {
+    alert('Please pick a time first.');
+    return;
+  }
+  const alarm = {
+    id: Date.now(),
+    time: timeVal,
+    label: document.getElementById('alarmLabel').value.trim() || 'Alarm',
+    mood: selectedMood,
+    days: [...selectedDays],
+    volume: parseInt(document.getElementById('volumeSlider').value),
+    snooze: selectedSnooze,
+    enabled: true
+  };
+  alarms.unshift(alarm);
+  saveAlarms();
+  renderAlarms();
+
+  // Reset form
+  document.getElementById('alarmLabel').value = '';
+  document.getElementById('alarmTime').value = '';
+  selectedDays = [];
+  document.querySelectorAll('.day-btn').forEach(b => b.classList.remove('active'));
+});
+
+// ─── Render alarms ────────────────────────────────────────────────────────────
+function renderAlarms() {
+  const el = document.getElementById('alarmListEl');
+  if (alarms.length === 0) {
+    el.innerHTML = '<div class="empty-state">No alarms yet. Add one above.</div>';
+    return;
+  }
+
+  const DAY_NAMES = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+
+  el.innerHTML = alarms.map(a => {
+    const mood = MOODS[a.mood] || MOODS.calm;
+    const daysStr = a.days.length === 0 ? 'Once' :
+                    a.days.length === 7 ? 'Every day' :
+                    a.days.map(d => DAY_NAMES[d]).join(', ');
+    return `
+    <div class="alarm-item mood-${a.mood}" data-id="${a.id}">
+      <div class="item-mood">${mood.icon}</div>
+      <div class="item-time">${a.time}</div>
+      <div class="item-info">
+        <div class="item-label">${escHtml(a.label)}</div>
+        <div class="item-meta">${mood.label} · ${daysStr} · Vol ${a.volume}% · Snooze ${a.snooze ? a.snooze+'m' : 'off'}</div>
+      </div>
+      <label class="toggle-switch">
+        <input type="checkbox" ${a.enabled ? 'checked' : ''} data-toggle="${a.id}" />
+        <span class="slider"></span>
+      </label>
+      <button class="btn-delete" data-delete="${a.id}" title="Delete">✕</button>
+    </div>`;
+  }).join('');
+
+  el.querySelectorAll('[data-toggle]').forEach(cb => {
+    cb.addEventListener('change', e => {
+      const id = parseInt(e.target.dataset.toggle);
+      const alarm = alarms.find(a => a.id === id);
+      if (alarm) { alarm.enabled = e.target.checked; saveAlarms(); }
+    });
+  });
+
+  el.querySelectorAll('[data-delete]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      const id = parseInt(e.target.dataset.delete);
+      alarms = alarms.filter(a => a.id !== id);
+      saveAlarms();
+      renderAlarms();
+    });
+  });
+}
+
+function saveAlarms() {
+  localStorage.setItem('moodalarms', JSON.stringify(alarms));
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+renderAlarms();
+
+// Default time = now + 1 min
+const def = new Date(); def.setMinutes(def.getMinutes() + 1);
+document.getElementById('alarmTime').value =
+  `${String(def.getHours()).padStart(2,'0')}:${String(def.getMinutes()).padStart(2,'0')}`;
+</script>
+</body>
+</html>
